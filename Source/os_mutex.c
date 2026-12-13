@@ -241,11 +241,19 @@ OS_OBJ_QTY  OSMutexDel (OS_MUTEX  *p_mutex,
                  OSMutexQty--;
 #endif
                  OS_TRACE_MUTEX_DEL(p_mutex);
-                 if (p_mutex->OwnerTCBPtr != (OS_TCB *)0) {     /* Does the mutex belong to a task?                     */
-                     OS_MutexGrpRemove(p_mutex->OwnerTCBPtr, p_mutex); /* yes, remove it from the task group.           */
+                 p_tcb_owner = p_mutex->OwnerTCBPtr;
+                 if (p_tcb_owner != (OS_TCB *)0) {              /* Does the mutex belong to a task?                     */
+                     OS_MutexGrpRemove(p_tcb_owner, p_mutex);   /* yes, remove it from the task group.                  */
+                     if (p_tcb_owner->Prio != p_tcb_owner->BasePrio) {
+                         prio_new = OS_MutexGrpPrioFindHighest(p_tcb_owner);
+                         prio_new = (prio_new > p_tcb_owner->BasePrio) ? p_tcb_owner->BasePrio : prio_new;
+                         OS_TaskChangePrio(p_tcb_owner, prio_new);
+                         OS_TRACE_MUTEX_TASK_PRIO_DISINHERIT(p_tcb_owner, p_tcb_owner->Prio);
+                     }
                  }
                  OS_MutexClr(p_mutex);
                  CPU_CRITICAL_EXIT();
+                 OSSched();                                     /* Find highest priority task ready to run              */
                 *p_err = OS_ERR_NONE;
              } else {
                  CPU_CRITICAL_EXIT();
@@ -828,16 +836,6 @@ void  OSMutexPost (OS_MUTEX  *p_mutex,
 
     OS_MutexGrpRemove(OSTCBCurPtr, p_mutex);                    /* Remove mutex from owner's group                      */
 
-    p_pend_list = &p_mutex->PendList;
-    if (p_pend_list->HeadPtr == (OS_TCB *)0) {                  /* Any task waiting on mutex?                           */
-        p_mutex->OwnerTCBPtr     = (OS_TCB *)0;                 /* No                                                   */
-        p_mutex->OwnerNestingCtr =           0u;
-        CPU_CRITICAL_EXIT();
-        OS_TRACE_MUTEX_POST_EXIT(OS_ERR_NONE);
-       *p_err = OS_ERR_NONE;
-        return;
-    }
-                                                                /* Yes                                                  */
     if (OSTCBCurPtr->Prio != OSTCBCurPtr->BasePrio) {           /* Has owner inherited a priority?                      */
         prio_new = OS_MutexGrpPrioFindHighest(OSTCBCurPtr);     /* Yes, find highest priority pending                   */
         prio_new = (prio_new > OSTCBCurPtr->BasePrio) ? OSTCBCurPtr->BasePrio : prio_new;
@@ -849,6 +847,19 @@ void  OSMutexPost (OS_MUTEX  *p_mutex,
             OS_RdyListInsertTail(OSTCBCurPtr);                  /* Insert owner in ready list at new priority           */
             OSPrioCur         = prio_new;
         }
+    }
+
+    p_pend_list = &p_mutex->PendList;
+    if (p_pend_list->HeadPtr == (OS_TCB *)0) {                  /* Any task waiting on mutex?                           */
+        p_mutex->OwnerTCBPtr     = (OS_TCB *)0;                 /* No                                                   */
+        p_mutex->OwnerNestingCtr =           0u;
+        CPU_CRITICAL_EXIT();
+        if ((opt & OS_OPT_POST_NO_SCHED) == 0u) {
+            OSSched();                                          /* Run the scheduler                                    */
+        }
+        OS_TRACE_MUTEX_POST_EXIT(OS_ERR_NONE);
+       *p_err = OS_ERR_NONE;
+        return;
     }
                                                                 /* Get TCB from head of pend list                       */
     p_tcb                    = p_pend_list->HeadPtr;
