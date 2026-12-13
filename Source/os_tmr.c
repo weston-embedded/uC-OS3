@@ -921,6 +921,7 @@ CPU_BOOLEAN  OSTmrStop (OS_TMR  *p_tmr,
                       p_fnct = p_tmr->CallbackPtr;              /* Execute callback function ...                        */
                       if (p_fnct != (OS_TMR_CALLBACK_PTR)0) {   /* ... if available                                     */
                         (*p_fnct)(p_tmr, p_tmr->CallbackPtrArg);/* Use callback arg when timer was created              */
+                        *p_err = OS_ERR_NONE;
                       } else {
                          *p_err = OS_ERR_TMR_NO_CALLBACK;
                       }
@@ -931,6 +932,7 @@ CPU_BOOLEAN  OSTmrStop (OS_TMR  *p_tmr,
                       p_fnct = p_tmr->CallbackPtr;              /* Execute callback function if available ...           */
                       if (p_fnct != (OS_TMR_CALLBACK_PTR)0) {
                         (*p_fnct)(p_tmr, p_callback_arg);       /* .. using the 'callback_arg' provided in call         */
+                        *p_err = OS_ERR_NONE;
                       } else {
                          *p_err = OS_ERR_TMR_NO_CALLBACK;
                       }
@@ -938,6 +940,7 @@ CPU_BOOLEAN  OSTmrStop (OS_TMR  *p_tmr,
 
                  case OS_OPT_TMR_NONE:
                       OS_TmrUnlink(p_tmr, time);                /* Remove from timer list                               */
+                      *p_err = OS_ERR_NONE;
                       break;
 
                  default:
@@ -945,7 +948,6 @@ CPU_BOOLEAN  OSTmrStop (OS_TMR  *p_tmr,
                      *p_err = OS_ERR_OPT_INVALID;
                       return (OS_FALSE);
              }
-            *p_err        = OS_ERR_NONE;
              success      = OS_TRUE;
              break;
 
