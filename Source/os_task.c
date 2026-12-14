@@ -1985,8 +1985,11 @@ OS_SEM_CTR  OSTaskSemSet (OS_TCB      *p_tcb,
         p_tcb = OSTCBCurPtr;
     }
 
-    if (((p_tcb->TaskState   & OS_TASK_STATE_PEND) != 0u) &&    /* Not allowed when a task is waiting.                  */
-         (p_tcb->PendOn == OS_TASK_PEND_ON_TASK_SEM)) {
+    if (((p_tcb->TaskState == OS_TASK_STATE_PEND)                   ||
+         (p_tcb->TaskState == OS_TASK_STATE_PEND_TIMEOUT)           ||
+         (p_tcb->TaskState == OS_TASK_STATE_PEND_SUSPENDED)         ||
+         (p_tcb->TaskState == OS_TASK_STATE_PEND_TIMEOUT_SUSPENDED)) &&
+         (p_tcb->PendOn    == OS_TASK_PEND_ON_TASK_SEM)) {      /* Not allowed when a task is waiting.                  */
         CPU_CRITICAL_EXIT();
        *p_err = OS_ERR_TASK_WAITING;
         return (0u);
