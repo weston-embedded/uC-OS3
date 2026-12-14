@@ -223,14 +223,17 @@ OS_TICK  OS_DynTickGet (void)
 
 OS_TICK  OS_DynTickSet (OS_TICK  ticks)
 {
+    CPU_INT64U  cnt;
     CPU_INT32U  tmrcnt;
 
 
-    tmrcnt = OSTICK_TO_TIMER(ticks);
+    cnt = OSTICK_TO_TIMER(ticks);
 
-    if ((tmrcnt >= TIMER_COUNT_MAX) ||                          /* If the delay exceeds our timer's capacity,       ... */
-        (tmrcnt ==              0u)) {                          /* ... or the kernel wants an indefinite delay.         */
+    if ((cnt >= (CPU_INT64U)TIMER_COUNT_MAX) ||                 /* If the delay exceeds our timer's capacity,       ... */
+        (cnt == 0u)) {                                          /* ... or the kernel wants an indefinite delay.         */
         tmrcnt = TIMER_COUNT_MAX;                               /* Count as many ticks as we are able.                  */
+    } else {
+        tmrcnt = (CPU_INT32U)cnt;
     }
 
     TickDelta = TIMER_TO_OSTICK(tmrcnt);                        /* Convert the timer count into OS_TICK units.          */
