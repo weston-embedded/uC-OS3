@@ -453,33 +453,35 @@ void  OS_StatTask (void  *p_arg)
                                                                 /*------------------ Check ISR Stack -------------------*/
 #if (OS_CFG_STAT_TASK_STK_CHK_EN > 0u) && (OS_CFG_ISR_STK_SIZE > 0u)
         free_stk  = 0u;
+        if (OSCfg_ISRStkBasePtr != (CPU_STK *)0) {
 #if (CPU_CFG_STK_GROWTH == CPU_STK_GROWTH_HI_TO_LO)
-        p_stk     = OSCfg_ISRStkBasePtr;                        /*   Start at the lowest memory and go up               */
+            p_stk     = OSCfg_ISRStkBasePtr;                    /*   Start at the lowest memory and go up               */
 #if (OS_CFG_TASK_STK_REDZONE_EN > 0u)
-        p_stk    += OS_CFG_TASK_STK_REDZONE_DEPTH;
-        size_stk  = OSCfg_ISRStkSize - OS_CFG_TASK_STK_REDZONE_DEPTH;
+            p_stk    += OS_CFG_TASK_STK_REDZONE_DEPTH;
+            size_stk  = OSCfg_ISRStkSize - OS_CFG_TASK_STK_REDZONE_DEPTH;
 #else
-        size_stk  = OSCfg_ISRStkSize;
+            size_stk  = OSCfg_ISRStkSize;
 #endif
-        while ((*p_stk == 0u) && (free_stk < size_stk)) {       /*   Compute the number of zero entries on the stk      */
-            p_stk++;
-            free_stk++;
-        }
+            while ((free_stk < size_stk) && (*p_stk == 0u)) {   /*   Compute the number of zero entries on the stk      */
+                p_stk++;
+                free_stk++;
+            }
 #else
-        p_stk     = OSCfg_ISRStkBasePtr + OSCfg_ISRStkSize - 1u;/*   Start at the highest memory and go down            */
+            p_stk     = OSCfg_ISRStkBasePtr + OSCfg_ISRStkSize - 1u;/* Start at the highest memory and go down            */
 #if (OS_CFG_TASK_STK_REDZONE_EN > 0u)
-        p_stk    -= OS_CFG_TASK_STK_REDZONE_DEPTH;
-        size_stk  = OSCfg_ISRStkSize - OS_CFG_TASK_STK_REDZONE_DEPTH;
+            p_stk    -= OS_CFG_TASK_STK_REDZONE_DEPTH;
+            size_stk  = OSCfg_ISRStkSize - OS_CFG_TASK_STK_REDZONE_DEPTH;
 #else
-        size_stk  = OSCfg_ISRStkSize;
+            size_stk  = OSCfg_ISRStkSize;
 #endif
-        while ((*p_stk == 0u) && (free_stk < size_stk)) {       /*   Compute the number of zero entries on the stk      */
-            free_stk++;
-            p_stk--;
+            while ((free_stk < size_stk) && (*p_stk == 0u)) {   /*   Compute the number of zero entries on the stk      */
+                free_stk++;
+                p_stk--;
+            }
+#endif
+            OSISRStkFree = free_stk;
+            OSISRStkUsed = OSCfg_ISRStkSize - free_stk;
         }
-#endif
-        OSISRStkFree = free_stk;
-        OSISRStkUsed = OSCfg_ISRStkSize - free_stk;
 #endif
 
         if (OSStatResetFlag == OS_TRUE) {                       /* Check if need to reset statistics                    */
