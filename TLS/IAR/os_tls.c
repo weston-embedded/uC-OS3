@@ -401,8 +401,10 @@ void  OS_TLS_TaskCreate (OS_TCB  *p_tcb)
 
     if ((p_tcb->Opt & OS_OPT_TASK_NO_TLS) == OS_OPT_NONE) {       /* See if TLS is available for this task            */
                                                                   /* Get TLS segment from the HEAP.                   */
-        p_tls                        = (OS_TLS)__iar_dlib_perthread_allocate();
-        __iar_dlib_perthread_initialize(p_tls);                   /* Initialize the TLS segment.                      */
+        p_tls = (OS_TLS)__iar_dlib_perthread_allocate();
+        if (p_tls != (OS_TLS)0) {
+            __iar_dlib_perthread_initialize(p_tls);               /* Initialize the TLS segment.                      */
+        }
         p_tcb->TLS_Tbl[OS_TLS_LibID] = p_tls;                     /* Set the TLS segment pointer in the task.         */
     }
 }
@@ -428,9 +430,11 @@ void  OS_TLS_TaskDel (OS_TCB  *p_tcb)
 
 
     if ((p_tcb->Opt & OS_OPT_TASK_NO_TLS) == OS_OPT_NONE) {        /* See if TLS is available for this task           */
-        p_tls                        = p_tcb->TLS_Tbl[OS_TLS_LibID];
-        __iar_dlib_perthread_destroy();
-        __iar_dlib_perthread_deallocate((void *)p_tls);            /* De-allocate the TLS segment.                    */
+        p_tls = p_tcb->TLS_Tbl[OS_TLS_LibID];
+        if (p_tls != (OS_TLS)0) {
+            __iar_dlib_perthread_destroy();
+            __iar_dlib_perthread_deallocate((void *)p_tls);        /* De-allocate the TLS segment.                    */
+        }
         p_tcb->TLS_Tbl[OS_TLS_LibID] = (OS_TLS)0;                  /* Remove the TLS segment pointer from the task.   */
     }
 }
