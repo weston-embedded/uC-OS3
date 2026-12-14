@@ -1081,6 +1081,12 @@ void  OSTaskQPost (OS_TCB       *p_tcb,
     }
 #endif
 
+    if (p_tcb == (OS_TCB *)0) {                                 /* Post msg to 'self'?                                  */
+        CPU_CRITICAL_ENTER();
+        p_tcb = OSTCBCurPtr;
+        CPU_CRITICAL_EXIT();
+    }
+
     OS_TRACE_TASK_MSG_Q_POST_ENTER(&p_tcb->MsgQ, p_void, msg_size, opt);
 
 #if (OS_CFG_INVALID_OS_CALLS_CHK_EN > 0u)
@@ -1117,9 +1123,6 @@ void  OSTaskQPost (OS_TCB       *p_tcb,
 
    *p_err = OS_ERR_NONE;                                        /* Assume we won't have any errors                      */
     CPU_CRITICAL_ENTER();
-    if (p_tcb == (OS_TCB *)0) {                                 /* Post msg to 'self'?                                  */
-        p_tcb = OSTCBCurPtr;
-    }
     switch (p_tcb->TaskState) {
         case OS_TASK_STATE_RDY:
         case OS_TASK_STATE_DLY:
