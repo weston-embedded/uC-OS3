@@ -365,6 +365,8 @@ void  OSIntExit (void)
             OS_TRACE_TASK_SWITCHED_IN(OSTCBHighRdyPtr);         /* Do this here because we don't execute OSIntCtxSw().  */
             return;
         }
+    } else {
+        OSTCBHighRdyPtr = OSTCBCurPtr;                          /* Yes ... point to current task                        */
     }
 #endif
 
