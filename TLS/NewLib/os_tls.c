@@ -379,8 +379,10 @@ void  OS_TLS_TaskCreate (OS_TCB  *p_tcb)
 
 
     if ((p_tcb->Opt & OS_OPT_TASK_NO_TLS) == OS_OPT_NONE) {           /* See if TLS is available for this task        */
-        p_tls                           = (OS_TLS)malloc(sizeof(struct _reent));
-        memset((void *)p_tls, 0, sizeof(struct _reent));              /* Clear the data structure                     */
+        p_tls = (OS_TLS)malloc(sizeof(struct _reent));
+        if (p_tls != (OS_TLS)0) {
+            memset((void *)p_tls, 0, sizeof(struct _reent));          /* Clear the data structure                     */
+        }
         p_tcb->TLS_Tbl[OS_TLS_NewLibID] = p_tls;                      /* Save pointer to this storage area in the TCB */
     }
 }
